@@ -1,6 +1,6 @@
-# 从零搭建咸鱼荣耀体验服 10001
+# 咸鱼之王私服源码｜部署教程
 
-适用：153 / 10001 空服迁移素材。请用新服务器、新域名、新数据库和测试账号；原站数据和支付不参与测试。本文中的 `game.example.com` 等均为占位符。部署软件、安装包和素材须有相应的使用及分发权限。
+本教程用于部署本仓库的非官方咸鱼之王私服服务端。请用新服务器、新域名、新数据库和测试账号；原站数据和支付不参与测试。本文中的 `game.example.com` 等均为占位符。部署软件、安装包和素材须有相应的使用及分发权限。
 
 ## 1. 买服务器和域名
 
@@ -20,7 +20,7 @@
 
 ## 3. 解包、编译、建空库
 
-在 Linux 暂存目录操作，**不能向 `/` 或运行中的站点直接解包**。本次原始 ZIP 有一条 CRC 损坏，先按 [核验记录](RELEASE-AUDIT.md#修复暂存目录里的单个损坏文件) 恢复或重新拿完整包；校验通过前不要继续部署。下面是对修复后或重新导出的完整包执行的检查：
+在 Linux 暂存目录操作，**不能向 `/` 或运行中的站点直接解包**。如果拿到的是核验记录中提到的原版压缩包，其中有一个文件存在 CRC 错误，先按 [核验记录](RELEASE-AUDIT.md#修复暂存目录里的单个损坏文件) 恢复或重新拿完整包；校验通过前不要继续部署。下面是对修复后或重新导出的完整包执行的检查：
 
 ```bash
 mkdir -p "$HOME/xianyu-stage"
@@ -63,7 +63,7 @@ Switch / Battlefield 优先核对源码、配置和当前二进制版本是否�
 
 1. 启动 MySQL 和 Redis，先用实际运行账号验证权限、socket/端口和空库；然后依模板 `After`/`Requires`、实际配置和日志启动 Switch、Logic、Battlefield、Gateway。启用服务前核对 `systemctl cat <服务名>` 的真实路径、用户、环境文件和 drop-in，再 `systemctl daemon-reload`、`systemctl start <服务名>` 并查 `journalctl -u <服务名> -n 100`。如果缺少自己的平台依赖，不宣称能完整独立登录或充值。
 2. 启动 PHP-FPM、登录清单和 Nginx；先 `nginx -t`，确认 Nginx WebSocket 转发和 HTTPS 生效，再重载。按模板核对游戏/H5、`/h5-api/29999`、远程资源、热更、后台和补给站。后台单独限流、限源或放在 VPN 内。初期只开放测试账号；`XY_CLOSE_NEW_REGISTRATION=1` 关闭新注册/建角，开放前确认开关、邀请码和账号校验。
-3. 先用 H5 做注册/入口→选服→建角→重新登录→战斗→存档，再测 APK 首装、冷启动、热更、切服、头像/勋章和悬浮窗。检查登录响应、重定向、WebSocket、资源请求和断线回退，确保不联系任何旧服，验证备份可恢复。完成后才开放入口；支付、代理、跨服需要各自独立验收。
+3. 先用 H5 验证注册、选服、建角、重新登录、战斗和存档。仅在自行提供安卓客户端时，再验收首装、冷启动、热更、切服和悬浮窗。检查登录响应、重定向、WebSocket、资源请求和断线回退，确保不联系任何旧服，验证备份可恢复。完成后才开放入口；支付、代理、跨服需要各自独立验收。
 
 ## 6. 可选：自建 Android 客户端（旧 APK 仅供参考）
 
@@ -71,5 +71,5 @@ Switch / Battlefield 优先核对源码、配置和当前二进制版本是否�
 
 - 核查 `assets/native-boot.js`、`native-login.js`、`native-login-noagreement.js`、`native-update.js`、`assets/floating-webview.js`、`assets/src/h5login.js`、`assets/realm-manifests/`、`remote-bundles.json` 和游戏 bundle；区服默认、下载、回退、登录、悬浮窗、外部浏览器都要检查。只开 10001 时，另行删除自有工程中的其他区服入口及回退线路，不将多个区服盲目转向同一服务。
 - **已在 `classes2.dex` 查到旧域名**：只改 `assets` 不够。还要审阅 Android 启动逻辑、DEX 对应源码、原生库和 TLS 策略，将入口改成自有 HTTPS 域名并从源码重建；不要在 DEX/`.so` 上做任意字节替换，也不要关 TLS 或签名验证。`net::ERR_CERT_*` 应修正 DNS、证书、Host/SNI 或受信代理，不是关闭校验。
-- 用生成工具同步重建 `native-boot-seed.json`、`native-builtin.json`、渠道/区服清单、`hotupdate-manifest.json` 和远端对象，保留工具规定的路径和压缩格式。APK 内容变化后旧签名即失效。独立分发建议使用自有 `applicationId` 和独立签名，防止覆盖旧客户端。若有 Gradle 工程，优先通过工程生成已签名的 release；未签名 APK 用 Android Build Tools 按 `zipalign` → `apksigner sign` → `apksigner verify --verbose --print-certs` 顺序处理。使用不同密钥不能覆盖同包名的旧安装；密钥不入库。
+- 用生成工具同步重建 `native-boot-seed.json`、`native-builtin.json`、渠道/区服清单、`hotupdate-manifest.json` 和远端对象，保留工具规定的路径和压缩格式。APK 内容变化后旧签名即失效。独立分发建议使用自有 `applicationId` 和独立签名，防止覆盖旧客户端。使用 Gradle 的项目优先通过工程生成已签名的 release；未签名 APK 用 Android Build Tools 按 `zipalign` → `apksigner sign` → `apksigner verify --verbose --print-certs` 顺序处理。使用不同密钥不能覆盖同包名的旧安装；密钥不入库。
 - 在干净的 ARM64 真机测试首次安装、不留旧缓存的启动、退后台恢复及热更后的二次启动。通过自有服务访问日志和授权设备的 DNS/连接观测确认实际目标；看到旧的主站/备用站/支付域名即不放行。未验收前不要把该 APK 当独立服客户端发布。
